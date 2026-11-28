@@ -1,0 +1,171 @@
+<p-toast />
+
+<main class="page-shell">
+  <header class="topbar">
+    <div class="brand-mark" aria-hidden="true"><i class="pi pi-graduation-cap"></i></div>
+    <div>
+      <p class="eyebrow">GESTIÓN ACADÉMICA</p>
+      <h1>Estudiantes</h1>
+    </div>
+  </header>
+
+  <section class="content-card" aria-labelledby="student-list-heading">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">DIRECTORIO</p>
+        <h2 id="student-list-heading">Registro de estudiantes</h2>
+        <p class="muted">Administra la información académica en un solo lugar.</p>
+      </div>
+      <p-button label="Nuevo estudiante" icon="pi pi-plus" (onClick)="abrirNuevo()" />
+    </div>
+
+    <p-table
+      [value]="estudiantes"
+      [paginator]="true"
+      [rows]="8"
+      [rowsPerPageOptions]="[8, 15, 25]"
+      [tableStyle]="{ 'min-width': '58rem' }"
+      responsiveLayout="scroll"
+      dataKey="id"
+      emptyMessage="Aún no hay estudiantes registrados."
+    >
+      <ng-template #header>
+        <tr>
+          <th scope="col">Código</th>
+          <th scope="col">Estudiante</th>
+          <th scope="col">Programa académico</th>
+          <th scope="col">Teléfono</th>
+          <th scope="col" class="actions-heading">Acciones</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-estudiante>
+        <tr>
+          <td><span class="code-chip">{{ estudiante.codigo_estudiante }}</span></td>
+          <td>
+            <span class="student-name">{{ estudiante.nombres }} {{ estudiante.apellidos }}</span>
+            <span class="student-birth">{{ estudiante.fecha_nacimiento | date: 'dd/MM/yyyy':'UTC' }}</span>
+          </td>
+          <td>{{ estudiante.programa_academico }}</td>
+          <td>{{ estudiante.telefono || '—' }}</td>
+          <td class="row-actions">
+            <p-button
+              icon="pi pi-pencil"
+              [text]="true"
+              [rounded]="true"
+              severity="secondary"
+              [ariaLabel]="'Editar ' + estudiante.nombres"
+              (onClick)="editar(estudiante)"
+            />
+            <p-button
+              icon="pi pi-trash"
+              [text]="true"
+              [rounded]="true"
+              severity="danger"
+              [ariaLabel]="'Eliminar ' + estudiante.nombres"
+              (onClick)="eliminar(estudiante)"
+            />
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </section>
+</main>
+
+<p-dialog
+  [(visible)]="dialogVisible"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: 'min(680px, 94vw)' }"
+  [header]="estudianteId ? 'Editar estudiante' : 'Nuevo estudiante'"
+>
+  <form [formGroup]="formulario" (ngSubmit)="guardar()" class="student-form">
+    <div class="form-grid">
+      <div class="field">
+        <label for="codigo">Código de estudiante <span class="required">*</span></label>
+        <input id="codigo" pInputText formControlName="codigo_estudiante" inputmode="numeric" />
+        @if (formulario.controls.codigo_estudiante.touched && formulario.controls.codigo_estudiante.invalid) {
+          <small class="field-error">Ingresa un código obligatorio compuesto solo por dígitos.</small>
+        }
+      </div>
+      <div class="field">
+        <label for="genero">Género <span class="required">*</span></label>
+        <p-select
+          inputId="genero"
+          formControlName="genero"
+          [options]="generos"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Selecciona una opción"
+          [fluid]="true"
+        />
+        @if (formulario.controls.genero.touched && formulario.controls.genero.invalid) {
+          <small class="field-error">Selecciona una opción.</small>
+        }
+      </div>
+      <div class="field">
+        <label for="nombres">Nombres <span class="required">*</span></label>
+        <input id="nombres" pInputText formControlName="nombres" autocomplete="given-name" />
+        @if (formulario.controls.nombres.touched && formulario.controls.nombres.invalid) {
+          <small class="field-error">Este campo es obligatorio.</small>
+        }
+      </div>
+      <div class="field">
+        <label for="apellidos">Apellidos <span class="required">*</span></label>
+        <input id="apellidos" pInputText formControlName="apellidos" autocomplete="family-name" />
+        @if (formulario.controls.apellidos.touched && formulario.controls.apellidos.invalid) {
+          <small class="field-error">Este campo es obligatorio.</small>
+        }
+      </div>
+      <div class="field">
+        <label for="fecha">Fecha de nacimiento <span class="required">*</span></label>
+        <p-datepicker
+          inputId="fecha"
+          formControlName="fecha_nacimiento"
+          dateFormat="dd/mm/yy"
+          [maxDate]="maxDate"
+          [showIcon]="true"
+          [showButtonBar]="true"
+          [fluid]="true"
+          placeholder="DD/MM/AAAA"
+        />
+        @if (formulario.controls.fecha_nacimiento.touched && formulario.controls.fecha_nacimiento.invalid) {
+          <small class="field-error">Selecciona una fecha válida que no sea futura.</small>
+        }
+      </div>
+      <div class="field">
+        <label for="programa">Programa académico <span class="required">*</span></label>
+        <p-select
+          inputId="programa"
+          formControlName="programa_academico_id"
+          [options]="programas"
+          optionLabel="nombre"
+          optionValue="id"
+          placeholder="Selecciona un programa"
+          [filter]="true"
+          [fluid]="true"
+        />
+        @if (formulario.controls.programa_academico_id.touched && formulario.controls.programa_academico_id.invalid) {
+          <small class="field-error">Selecciona un programa académico.</small>
+        }
+      </div>
+      <div class="field">
+        <label for="direccion">Dirección</label>
+        <input id="direccion" pInputText formControlName="direccion" autocomplete="street-address" />
+      </div>
+      <div class="field">
+        <label for="telefono">Teléfono / celular</label>
+        <input id="telefono" pInputText formControlName="telefono" inputmode="numeric" autocomplete="tel" />
+        @if (formulario.controls.telefono.touched && formulario.controls.telefono.invalid) {
+          <small class="field-error">Ingresa únicamente dígitos.</small>
+        }
+      </div>
+    </div>
+
+    <p class="form-note"><span class="required">*</span> Campos obligatorios</p>
+    <div class="dialog-actions">
+      <p-button label="Cancelar" severity="secondary" [outlined]="true" (onClick)="dialogVisible = false" />
+      <p-button label="Guardar estudiante" icon="pi pi-check" type="submit" [loading]="guardando" />
+    </div>
+  </form>
+</p-dialog>
